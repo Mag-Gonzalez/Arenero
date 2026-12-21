@@ -1,0 +1,35 @@
+import { useEffect } from 'react'
+import { Footer } from '../components/Footer'
+import { Header } from '../components/Header'
+import { Hero } from '../components/Hero'
+import { SystemsSection } from '../components/SystemsSection'
+import { VisionSection } from '../components/VisionSection'
+
+export function LandingPage() {
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    if (!id) return
+
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto'
+          : 'smooth',
+      })
+    })
+
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  return (
+    <>
+      <Header />
+      <main>
+        <Hero />
+        <VisionSection />
+        <SystemsSection />
+      </main>
+      <Footer />
+    </>
+  )
+}
