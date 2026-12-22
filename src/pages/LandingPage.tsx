@@ -22,7 +22,7 @@ export function LandingPage() {
   }, [])
 
   return (
-    <>
+    <div className="ops-grid min-h-screen">
       <Header />
       <main>
         <Hero />
@@ -30,6 +30,6 @@ export function LandingPage() {
         <SystemsSection />
       </main>
       <Footer />
-    </>
+    </div>
   )
 }

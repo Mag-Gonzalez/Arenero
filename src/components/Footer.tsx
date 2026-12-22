@@ -1,37 +1,46 @@
 import { Link } from 'react-router-dom'
-import { Logo } from './Logo'
+import { GoldenSparkle } from './ops/BrandMotifs'
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-charcoal text-cream">
-      <div className="sand-grain absolute inset-0 opacity-40" aria-hidden="true" />
-
-      <div className="relative mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-14">
-        <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
-          <div>
-            <Logo tone="light" />
-            <p className="mt-6 max-w-sm text-sm leading-relaxed text-cream/60">
-              Espacios de juego con arena, imaginación y sistemas que acompañan el crecimiento de
-              cada parque.
-            </p>
+    <footer className="border-t-2 border-[#e7c278] bg-gradient-to-b from-[#fff7e4] to-[#fae9c6]">
+      <div className="mx-auto max-w-[1380px] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/images/arenero-logo.png"
+              alt="Arenero Kids"
+              className="h-12 w-auto select-none object-contain drop-shadow-[0_2px_5px_rgba(122,62,14,0.2)]"
+            />
+            <div>
+              <p className="font-brand text-sm font-semibold text-body">Arenero Kids</p>
+              <p className="mt-0.5 max-w-sm text-xs font-semibold text-muted">
+                Más diversión en la arena, control claro en cada turno.
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-x-10 gap-y-3 text-sm font-semibold">
-            <a href="/#sistemas" className="text-cream/70 transition-colors hover:text-orange">
-              Sistemas
-            </a>
-            <a href="/#vision" className="text-cream/70 transition-colors hover:text-orange">
-              Visión
-            </a>
-            <Link to="/panel" className="text-cream/70 transition-colors hover:text-orange">
-              Panel
+          <nav
+            aria-label="Enlaces del pie de página"
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-extrabold text-muted"
+          >
+            <Link to="/panel" className="transition-colors hover:text-brand">
+              Cuaderno diario
             </Link>
-          </div>
+            <Link to="/panel/arqueo" className="transition-colors hover:text-brand">
+              Arqueo de caja
+            </Link>
+            <Link to="/panel/historial" className="transition-colors hover:text-brand">
+              Historial
+            </Link>
+          </nav>
         </div>
 
-        <div className="mt-14 flex flex-col gap-3 border-t border-cream/15 pt-6 text-[10px] uppercase tracking-[0.18em] text-cream/40 sm:flex-row sm:justify-between">
-          <span>© 2026 Arenero Kids · Etapa de validación visual</span>
-          <span>Imágenes provisionales · no corresponden a un parque real</span>
+        <div className="mt-6 flex flex-col gap-2 border-t border-[#e8cfa0] pt-4 text-[11px] font-semibold text-muted sm:flex-row sm:items-center sm:justify-between">
+          <span className="inline-flex items-center gap-1.5">
+            <GoldenSparkle className="size-3" />© 2026 Arenero Kids · Sistema de gestión de parques
+          </span>
+          <span>Datos guardados localmente en el navegador</span>
         </div>
       </div>
     </footer>
