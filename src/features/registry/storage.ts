@@ -78,6 +78,11 @@ const makeRecord = (
     overtimeMinutes,
     extensions: 0,
     day: toDayKey(today),
+    guardianEmail: null,
+    emailConsent: false,
+    adaptation: null,
+    cancelledAt: null,
+    notificationState: 'none',
   }
 }
 
@@ -156,6 +161,11 @@ export const normalizeRecord = (value: unknown): ChildRecord | null => {
     overtimeMinutes: 0,
     extensions: 0,
     day: toDayKey(new Date(startedAt)),
+    guardianEmail: null,
+    emailConsent: false,
+    adaptation: null,
+    cancelledAt: null,
+    notificationState: 'none',
   }
 
   const merged = { ...defaults, ...raw } as ChildRecord
@@ -174,6 +184,18 @@ export const normalizeRecord = (value: unknown): ChildRecord | null => {
           ? PLAY_OPTIONS[0]
           : PLAY_OPTIONS[1]
 
+  const rawAny = raw as any
+  const adaptationRaw = rawAny.adaptation && typeof rawAny.adaptation === 'object' ? rawAny.adaptation : null
+  const adaptation = adaptationRaw && typeof adaptationRaw.startedAt === 'string' && typeof adaptationRaw.endsAt === 'string'
+    ? {
+        startedAt: adaptationRaw.startedAt,
+        endsAt: adaptationRaw.endsAt,
+        status: adaptationRaw.status === 'confirmed' || adaptationRaw.status === 'cancelled' ? adaptationRaw.status : 'pending',
+        resolvedAt: typeof adaptationRaw.resolvedAt === 'string' ? adaptationRaw.resolvedAt : null,
+        countsTowardContract: Boolean(adaptationRaw.countsTowardContract),
+      }
+    : null
+
   return {
     ...merged,
     optionId: resolvedOption.id,
@@ -191,6 +213,11 @@ export const normalizeRecord = (value: unknown): ChildRecord | null => {
         : defaults.overtimeMinutes,
     extensions:
       Number(raw.extensions) >= 0 ? Number(raw.extensions) : defaults.extensions,
+    guardianEmail: typeof rawAny.guardianEmail === 'string' && rawAny.guardianEmail.trim() ? rawAny.guardianEmail.trim() : null,
+    emailConsent: Boolean(rawAny.emailConsent),
+    adaptation,
+    cancelledAt: typeof rawAny.cancelledAt === 'string' ? rawAny.cancelledAt : null,
+    notificationState: rawAny.notificationState === 'scheduled' || rawAny.notificationState === 'sent' || rawAny.notificationState === 'failed' ? rawAny.notificationState : 'none',
   }
 }
 

@@ -1,4 +1,4 @@
-import { EXTENSION_OPTIONS } from '../../features/registry/config'
+import { EXTENSION_20_MIN_PRICE, EXTENSION_OPTIONS } from '../../features/registry/config'
 import { useRegistry } from '../../features/registry/useRegistry'
 import { formatCurrency } from '../../features/registry/utils'
 
@@ -29,7 +29,7 @@ export function ExtensionMenu({ onSelect, onClose }: ExtensionMenuProps) {
                 +{minutes} min
               </span>
               <span className="tabular text-muted">
-                {formatCurrency(minutes * extensionPricePerMinute)}
+                {formatCurrency(minutes === 20 ? EXTENSION_20_MIN_PRICE : minutes * extensionPricePerMinute)}
               </span>
             </button>
           ))}

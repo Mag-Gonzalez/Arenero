@@ -39,6 +39,9 @@ type HistoryTableProps = {
   onRetire: (id: string) => void
   onPay: (record: ChildRecord) => void
   onCorrect: (record: ChildRecord) => void
+  onConfirmAdaptation?: (id: string) => void
+  onCancelAdaptation?: (id: string) => void
+  onRetryNotification?: (id: string) => void
   onReset: () => void
 }
 
@@ -49,12 +52,15 @@ export function HistoryTable({
   onRetire,
   onPay,
   onCorrect,
+  onConfirmAdaptation,
+  onCancelAdaptation,
+  onRetryNotification,
   onReset,
 }: HistoryTableProps) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<HistoryFilter>('all')
 
-  const retired = records.filter((record) => record.endedAt).length
+  const retired = records.filter((record) => record.endedAt || record.cancelledAt).length
   const active = records.length - retired
   const extraMinutes = records.reduce(
     (total, record) => total + getAdditionalMinutes(record, now),
@@ -77,7 +83,7 @@ export function HistoryTable({
         return getPendingAmount(record) > 0
       }
       if (filter === 'retired') {
-        return Boolean(record.endedAt)
+        return Boolean(record.endedAt || record.cancelledAt)
       }
       return true
     })
@@ -136,7 +142,7 @@ export function HistoryTable({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar niño..."
+              placeholder="Buscar niñ@..."
               className="w-36 bg-transparent text-xs font-semibold text-body outline-none placeholder:text-muted/70"
               aria-label="Buscar en historial"
             />
@@ -145,7 +151,7 @@ export function HistoryTable({
                 type="button"
                 onClick={() => setQuery('')}
                 className="text-muted hover:text-body"
-                aria-label="Limpiar búsqueda"
+                aria-label="Limpiar busqueda"
               >
                 <X className="size-3.5" aria-hidden="true" />
               </button>
@@ -267,7 +273,7 @@ export function HistoryTable({
                       <div className="flex flex-col items-start gap-0.5">
                         <ChildNameMark record={record} reserveMarkSpace />
                         <span className="pl-3.5 text-[10.5px] font-semibold text-muted">
-                          {STATE_LABEL[state]}
+                          {record.cancelledAt ? 'Anulado' : record.adaptation?.status === 'pending' ? 'En adaptación' : STATE_LABEL[state]}
                         </span>
                       </div>
                     </td>
@@ -322,6 +328,9 @@ export function HistoryTable({
                         onRetire={onRetire}
                         onPay={onPay}
                         onCorrect={onCorrect}
+                        onConfirmAdaptation={onConfirmAdaptation}
+                        onCancelAdaptation={onCancelAdaptation}
+                        onRetryNotification={onRetryNotification}
                       />
                     </td>
                   </tr>

@@ -23,6 +23,18 @@ export type PlayOption = {
   hint: string
 }
 
+export type AdaptationStatus = 'pending' | 'confirmed' | 'cancelled'
+
+export type Adaptation = {
+  startedAt: string
+  endsAt: string
+  status: AdaptationStatus
+  resolvedAt: string | null
+  countsTowardContract: boolean
+}
+
+export type NotificationState = 'none' | 'scheduled' | 'sent' | 'failed'
+
 export type ChildRecord = {
   id: string
   name: string
@@ -39,6 +51,11 @@ export type ChildRecord = {
   overtimeMinutes: number
   extensions: number
   day: string
+  guardianEmail: string | null
+  emailConsent: boolean
+  adaptation: Adaptation | null
+  cancelledAt: string | null
+  notificationState: NotificationState
 }
 
 export type TimeState = 'available' | 'soon' | 'expired' | 'retired'
@@ -49,6 +66,9 @@ export type NewRecordInput = {
   amount: number
   paymentStatus: PaymentStatus
   paymentMethod?: PayableMethod
+  guardianEmail?: string
+  emailConsent?: boolean
+  adaptation?: boolean
 }
 
 export type TariffConfig = {

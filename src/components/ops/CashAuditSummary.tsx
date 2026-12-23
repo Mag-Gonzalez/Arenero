@@ -74,7 +74,7 @@ export function CashAuditSummary({
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-2xl border-2 border-[#eedab2] bg-[#fffaf0] px-3 py-2.5">
             <p className="text-[10.5px] font-extrabold tracking-wide text-muted uppercase">
-              Niños registrados
+              Niñ@s registrados
             </p>
             <div className="mt-1 flex items-baseline gap-1.5">
               <span
@@ -149,13 +149,13 @@ export function CashAuditSummary({
         </div>
 
         <p className="mt-2 text-[11px] font-semibold text-muted">
-          Incluye niños activos y retirados del día. Los servicios amarillos y rosados son
+          Incluye niñ@s activos y retirados del dia. Los servicios amarillos y rosados son
           independientes del método con el que se pagaron (un servicio puede tener pago en QR o
           adicionales).
         </p>
       </div>
 
-      {/* Desglose financiero: Ventas vs. Efectivo físico en caja */}
+      {/* Desglose financiero: Ventas vs. Efectivo fisico en caja */}
       <div className="grid gap-3.5 p-4 md:grid-cols-2">
         {/* Columna 1: Ingresos de la jornada */}
         <div className="flex flex-col justify-between rounded-2xl border-2 border-[#eed9ae] bg-[#fffaf0] p-3.5">
@@ -230,12 +230,12 @@ export function CashAuditSummary({
           </div>
         </div>
 
-        {/* Columna 2: Dinero físico que debe haber en caja */}
+        {/* Columna 2: Dinero fisico que debe haber en caja */}
         <div className="flex flex-col justify-between rounded-2xl border-2 border-[#e6be6c] bg-gradient-to-b from-[#fffdf7] to-[#fff5dc] p-3.5">
           <div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-extrabold tracking-wide text-body uppercase">
-                Dinero físico en caja
+                Dinero fisico en caja
               </p>
               {!editingBase && (
                 <button

@@ -2,14 +2,17 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   Check,
   CornerDownLeft,
+  Mail,
   PanelRightClose,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
   X,
 } from 'lucide-react'
 import type { NewRecordInput, PayableMethod, PaymentStatus } from '../../features/registry/types'
 import { useRegistry } from '../../features/registry/useRegistry'
 import { formatCurrency, formatTime } from '../../features/registry/utils'
+import { ADAPTATION_MINUTES } from '../../features/registry/config'
 import { useNow } from '../../hooks/useNow'
 import { GoldenSparkle } from './BrandMotifs'
 import { PaymentMethodPicker } from './PaymentMethodPicker'
@@ -20,6 +23,8 @@ type QuickEntryProps = {
   onClose: () => void
   onSubmit: (input: NewRecordInput) => void
 }
+
+const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 
 export function QuickEntry({
   variant = 'panel',
@@ -34,6 +39,9 @@ export function QuickEntry({
   const [customAmount, setCustomAmount] = useState<string | null>(null)
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('pending')
   const [paymentMethod, setPaymentMethod] = useState<PayableMethod | ''>('')
+  const [isAdaptation, setIsAdaptation] = useState(false)
+  const [guardianEmail, setGuardianEmail] = useState('')
+  const [emailConsent, setEmailConsent] = useState(false)
   const [error, setError] = useState('')
   const [savedNotice, setSavedNotice] = useState('')
   const [editingTariffs, setEditingTariffs] = useState(false)
@@ -115,7 +123,7 @@ export function QuickEntry({
     event.preventDefault()
     const cleanName = name.trim()
     if (!cleanName) {
-      setError('Escribe el nombre del niño para registrar el ingreso.')
+      setError('Escribe el nombre del niñ@ para registrar el ingreso.')
       nameRef.current?.focus()
       return
     }
@@ -125,12 +133,25 @@ export function QuickEntry({
       return
     }
 
+    const cleanEmail = guardianEmail.trim().toLowerCase()
+    if (cleanEmail && !isValidEmail(cleanEmail)) {
+      setError('Escribe un correo valido o deja el campo vacio.')
+      return
+    }
+    if (emailConsent && !cleanEmail) {
+      setError('Para enviar notificaciones, ingresa el correo del acudiente.')
+      return
+    }
+
     onSubmit({
       name: cleanName,
       optionId: option.id,
       amount: Number(amountValue),
       paymentStatus,
       paymentMethod: paymentStatus === 'paid' ? paymentMethod || undefined : undefined,
+      guardianEmail: cleanEmail || undefined,
+      emailConsent: Boolean(cleanEmail && emailConsent),
+      adaptation: isAdaptation,
     })
 
     if (variant === 'drawer') {
@@ -142,6 +163,9 @@ export function QuickEntry({
     setCustomAmount(null)
     setPaymentStatus('pending')
     setPaymentMethod('')
+    setGuardianEmail('')
+    setEmailConsent(false)
+    setIsAdaptation(false)
     setError('')
     setSavedNotice(`¡Listo! ${cleanName} entró a la arena`)
     requestAnimationFrame(() => nameRef.current?.focus())
@@ -184,7 +208,7 @@ export function QuickEntry({
       <form onSubmit={submit} className="flex flex-1 flex-col gap-3.5 overflow-y-auto p-4">
         <div>
           <label htmlFor={`child-name-${variant}`} className="text-xs font-extrabold text-body">
-            Nombre del niño
+            Nombre del niñ@
           </label>
           <input
             id={`child-name-${variant}`}
@@ -198,6 +222,26 @@ export function QuickEntry({
             className="mt-1.5 w-full rounded-xl border-2 border-[#e7ca91] bg-white px-3.5 py-2 text-sm font-bold text-body outline-none transition-colors placeholder:font-semibold placeholder:text-muted/60 focus:border-brand focus:bg-[#fffef9]"
             autoComplete="off"
           />
+        </div>
+
+        <div className="rounded-2xl border-2 border-[#ead09c] bg-[#fff9ea] p-3">
+          <label className="flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={isAdaptation}
+              onChange={(e) => setIsAdaptation(e.target.checked)}
+              className="mt-0.5 size-4 rounded border-[#d8b36a] text-brand accent-[#D7267A]"
+            />
+            <span>
+              <span className="flex items-center gap-1.5 text-xs font-extrabold text-body">
+                <Sparkles className="size-3.5 text-brand" aria-hidden="true" />
+                Período de adaptación
+              </span>
+              <span className="mt-0.5 block text-[11px] font-semibold leading-snug text-muted">
+                Inicia con {ADAPTATION_MINUTES} minutos para evaluar si el niñ@ se queda. Se confirmará antes de contar como venta.
+              </span>
+            </span>
+          </label>
         </div>
 
         <fieldset>
@@ -353,7 +397,7 @@ export function QuickEntry({
             <p className="text-xs font-extrabold text-body">Horario</p>
             <div className="mt-1.5 flex h-[38px] items-center justify-center rounded-xl border-2 border-[#eee0c0] bg-[#fff8e8] px-2.5">
               <span className="font-brand tabular text-[13px] font-semibold text-body">
-                {formatTime(new Date(now).toISOString())} → {formatTime(scheduled.toISOString())}
+                {formatTime(new Date(now).toISOString())} - {formatTime(scheduled.toISOString())}
               </span>
             </div>
           </div>
@@ -411,6 +455,34 @@ export function QuickEntry({
             />
           </div>
         )}
+
+        <div className="rounded-2xl border-2 border-[#ead09c] bg-[#fff9ea] p-3">
+          <div className="flex items-center gap-1.5">
+            <Mail className="size-3.5 text-muted" aria-hidden="true" />
+            <p className="text-xs font-extrabold text-body">Correo del acudiente (opcional)</p>
+          </div>
+          <input
+            type="email"
+            value={guardianEmail}
+            onChange={(e) => { setGuardianEmail(e.target.value); setError('') }}
+            placeholder="correo@ejemplo.com"
+            className="mt-2 w-full rounded-xl border border-[#e7ca91] bg-white px-3 py-2 text-xs font-semibold text-body outline-none placeholder:font-semibold placeholder:text-muted/60 focus:border-brand"
+            autoComplete="off"
+            inputMode="email"
+          />
+          <label className="mt-2 flex cursor-pointer items-start gap-2">
+            <input
+              type="checkbox"
+              checked={emailConsent}
+              onChange={(e) => setEmailConsent(e.target.checked)}
+              className="mt-0.5 size-4 rounded border-[#d8b36a] accent-[#D7267A]"
+            />
+            <span className="text-[11px] font-semibold leading-snug text-muted">
+              Autorizo enviar notificaciones del servicio (aviso 5 min antes de la salida) a este correo.
+            </span>
+          </label>
+          <p className="mt-1.5 text-[10px] font-semibold text-muted/80">No se muestra en el listado principal.</p>
+        </div>
 
         {error && (
           <p className="nb-fade-in rounded-xl border border-danger/30 bg-danger-soft px-3 py-1.5 text-xs font-bold text-danger">

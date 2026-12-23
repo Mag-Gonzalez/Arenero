@@ -66,8 +66,22 @@ export const formatRemaining = (ms: number) => {
     : `${pad(minutes)}:${pad(seconds)}`
 }
 
+export const isCancelled = (record: ChildRecord) => Boolean(record.cancelledAt)
+
+export const isAdaptationActive = (record: ChildRecord) =>
+  Boolean(record.adaptation && record.adaptation.status === 'pending' && !record.cancelledAt && !record.endedAt)
+
+export const isAdaptationDue = (record: ChildRecord, nowMs: number) =>
+  isAdaptationActive(record) && new Date(record.adaptation!.endsAt).getTime() <= nowMs
+
+export const isSaleConfirmed = (record: ChildRecord) => {
+  if (isCancelled(record)) return false
+  if (record.adaptation && record.adaptation.status !== 'confirmed') return false
+  return true
+}
+
 export const getTimeState = (record: ChildRecord, nowMs: number): TimeState => {
-  if (record.endedAt) return 'retired'
+  if (record.endedAt || record.cancelledAt) return 'retired'
 
   const diff = new Date(record.scheduledEndAt).getTime() - nowMs
   if (diff <= 0) return 'expired'
@@ -101,10 +115,10 @@ export const getPaymentState = (record: ChildRecord): PaymentState => {
 }
 
 export const getCollected = (records: ChildRecord[]) =>
-  records.reduce((total, record) => total + getPaidAmount(record), 0)
+  records.filter(isSaleConfirmed).reduce((total, record) => total + getPaidAmount(record), 0)
 
 export const getByMethod = (records: ChildRecord[], method: PaymentMethod) =>
-  records.reduce(
+  records.filter(isSaleConfirmed).reduce(
     (total, record) =>
       total +
       getPayments(record)
@@ -118,7 +132,7 @@ export const getCashTotal = (records: ChildRecord[]) => getByMethod(records, 'ca
 export const getTransferTotal = (records: ChildRecord[]) => getByMethod(records, 'transfer')
 
 export const getPending = (records: ChildRecord[]) =>
-  records.reduce((total, record) => total + getPendingAmount(record), 0)
+  records.filter(isSaleConfirmed).reduce((total, record) => total + getPendingAmount(record), 0)
 
 export const getPaymentMethods = (record: ChildRecord): PaymentMethod[] =>
   getPayments(record).map((payment) => payment.method)
@@ -152,7 +166,7 @@ export const isPinkService = (record: ChildRecord): boolean =>
   record.optionId === 'rosado' || record.color.toUpperCase() === '#FF65B3'
 
 export const getQrPaymentsCount = (records: ChildRecord[]): number =>
-  records.reduce(
+  records.filter(isSaleConfirmed).reduce(
     (total, record) =>
       total + getPayments(record).filter((payment) => payment.method === 'transfer').length,
     0,
@@ -169,9 +183,9 @@ export const computeCashAuditSnapshot = (
     Number.isFinite(cashBase) && cashBase >= 0 ? Math.round(cashBase) : DEFAULT_CASH_BASE
 
   return {
-    totalChildren: records.length,
-    yellowCount: records.filter(isYellowService).length,
-    pinkCount: records.filter(isPinkService).length,
+    totalChildren: records.filter(isSaleConfirmed).length,
+    yellowCount: records.filter((r) => isSaleConfirmed(r) && isYellowService(r)).length,
+    pinkCount: records.filter((r) => isSaleConfirmed(r) && isPinkService(r)).length,
     qrPaymentsCount: getQrPaymentsCount(records),
     cashTotal,
     transferTotal,

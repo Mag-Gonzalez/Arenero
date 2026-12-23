@@ -17,6 +17,9 @@ export function HistoryPage() {
     correctPaymentMethod,
     retire,
     extend,
+    confirmAdaptation,
+    cancelAdaptation,
+    retryNotification,
     resetDemo,
   } = useRegistry()
   const now = useNow()
@@ -38,6 +41,12 @@ export function HistoryPage() {
     retire(id)
   }
 
+  const handleConfirmAdaptation = (id: string) => {
+    const target = todayRecords.find((r) => r.id === id)
+    confirmAdaptation(id)
+    if (target && getPendingAmount(target) > 0) setPaymentTargetId(target.id)
+  }
+
   return (
     <div className="ops-grid min-h-screen">
       <OpsHeader now={now} onNew={() => setEntryOpen(true)} />
@@ -50,10 +59,13 @@ export function HistoryPage() {
           onRetire={handleRetire}
           onPay={(record: ChildRecord) => setPaymentTargetId(record.id)}
           onCorrect={(record: ChildRecord) => setCorrectionTargetId(record.id)}
+          onConfirmAdaptation={handleConfirmAdaptation}
+          onCancelAdaptation={cancelAdaptation}
+          onRetryNotification={retryNotification}
           onReset={resetDemo}
         />
         <p className="mt-2.5 text-[11px] font-semibold text-muted">
-          Vista de consulta · Los niños retirados se conservan en los totales de la jornada
+          Vista de consulta - Los niñ@s retirados y anulados se conservan en el historial de la jornada.
         </p>
       </main>
 

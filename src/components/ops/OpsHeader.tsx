@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   BookOpen,
   Calculator,
   Calendar,
@@ -33,10 +34,20 @@ export function OpsHeader({
   return (
     <header className="ak-header-bar sticky top-0 z-30">
       <div className="mx-auto flex h-[62px] max-w-[1920px] items-center justify-between gap-3 px-4 xl:px-6">
-        <div className="flex min-w-0 items-center gap-3.5">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
           <Link
-            to="/panel"
-            aria-label="Arenero Kids — Cuaderno del parque"
+            to="/"
+            className="group inline-flex items-center gap-1.5 rounded-full border border-[#e6c580] bg-[#fffdf7] px-2.5 py-1.5 text-xs font-bold text-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-all hover:-translate-x-0.5 hover:border-[#dcb85e] hover:bg-[#fff6da] hover:text-body"
+            aria-label="Volver al inicio"
+            title="Volver al inicio"
+          >
+            <ArrowLeft className="size-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Inicio</span>
+          </Link>
+
+          <Link
+            to="/"
+            aria-label="Arenero Kids - Volver al inicio"
             className="ak-logo-enter group relative flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-offset-4"
           >
             <img

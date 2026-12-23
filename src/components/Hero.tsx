@@ -1,386 +1,325 @@
-import { useState } from 'react'
-import { ArrowRight, BookOpen, Calculator, RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { TRANSFER_MARK_COLOR } from '../features/registry/config'
-import { CastleFlag, GoldenSparkle } from './ops/BrandMotifs'
+import { PARK_SLIDES } from '../data/landing'
+import { useReducedMotion } from '../hooks/useReducedMotion'
+import { gsap } from '../lib/gsap'
 
-type DemoState = {
-  mateoPaid: boolean
-  mateoRetired: boolean
-  mateoPayAnim: boolean
-  mateoRetireAnim: boolean
-}
-
-const INITIAL_DEMO: DemoState = {
-  mateoPaid: false,
-  mateoRetired: false,
-  mateoPayAnim: false,
-  mateoRetireAnim: false,
-}
+const mod = (n: number, m: number) => ((n % m) + m) % m
 
 export function Hero() {
-  const [demo, setDemo] = useState<DemoState>(INITIAL_DEMO)
+  const [index, setIndex] = useState(0)
+  const [direction, setDirection] = useState<1 | -1>(1)
+  const [dragging, setDragging] = useState(false)
+  const reducedMotion = useReducedMotion()
+  const rootRef = useRef<HTMLElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const imageWrapRef = useRef<HTMLDivElement>(null)
+  const pointer = useRef<{ x: number; y: number; id: number; down: boolean } | null>(null)
+  const wheelLock = useRef(0)
+  const autoplayRef = useRef<number | null>(null)
 
-  const handleDemoPay = () => {
-    setDemo((prev) => ({
-      ...prev,
-      mateoPaid: true,
-      mateoPayAnim: true,
-    }))
+  const slide = PARK_SLIDES[index]
+  const total = PARK_SLIDES.length
+
+  const go = useCallback((dir: 1 | -1) => {
+    setDirection(dir)
+    setIndex((current) => mod(current + dir, total))
+  }, [total])
+
+  const goTo = useCallback((next: number) => {
+    if (next === index) return
+    setDirection(next > index ? 1 : -1)
+    setIndex(mod(next, total))
+  }, [index, total])
+
+  // Autoplay (slow) - pauses on interaction
+  useEffect(() => {
+    if (reducedMotion) return
+    const start = () => {
+      if (autoplayRef.current) window.clearInterval(autoplayRef.current)
+      autoplayRef.current = window.setInterval(() => {
+        setDirection(1)
+        setIndex((current) => mod(current + 1, total))
+      }, 5200)
+    }
+    start()
+    const root = rootRef.current
+    const stop = () => {
+      if (autoplayRef.current) window.clearInterval(autoplayRef.current)
+      autoplayRef.current = null
+    }
+    const restart = () => { stop(); start() }
+    root?.addEventListener('pointerenter', stop)
+    root?.addEventListener('pointerleave', restart)
+    root?.addEventListener('pointerdown', stop)
+    root?.addEventListener('focusin', stop)
+    root?.addEventListener('focusout', restart)
+    return () => {
+      stop()
+      root?.removeEventListener('pointerenter', stop)
+      root?.removeEventListener('pointerleave', restart)
+      root?.removeEventListener('pointerdown', stop)
+      root?.removeEventListener('focusin', stop)
+      root?.removeEventListener('focusout', restart)
+    }
+  }, [reducedMotion, total])
+
+  // Slide transition animation
+  useEffect(() => {
+    if (reducedMotion) return
+    const content = contentRef.current
+    const image = imageWrapRef.current
+    if (!content || !image) return
+
+    const ctx = gsap.context(() => {
+      const fromY = direction === 1 ? 46 : -46
+      const imgFromX = direction === 1 ? 40 : -40
+      gsap.fromTo(
+        image.querySelector('[data-slide-image]'),
+        { autoAlpha: 0.35, scale: 1.045, x: imgFromX },
+        { autoAlpha: 1, scale: 1, x: 0, duration: 1.05, ease: 'power3.out', overwrite: true },
+      )
+      gsap.fromTo(
+        content.querySelectorAll('[data-roll]'),
+        { y: fromY, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.85, ease: 'power3.out', stagger: 0.055, overwrite: true },
+      )
+      gsap.fromTo(
+        '.landing-progress-fill',
+        { scaleX: 0, transformOrigin: 'left center' },
+        { scaleX: 1, duration: 0.9, ease: 'power2.out', overwrite: true },
+      )
+    }, rootRef)
+
+    return () => ctx.revert()
+  }, [index, direction, reducedMotion])
+
+  // Initial entrance
+  useEffect(() => {
+    if (reducedMotion) return
+    const root = rootRef.current
+    if (!root) return
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '[data-hero-intro]',
+        { y: 28, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out', stagger: 0.08, delay: 0.1 },
+      )
+    }, root)
+    return () => ctx.revert()
+  }, [reducedMotion])
+
+  // Keyboard
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (e.key === 'ArrowRight') go(1)
+      if (e.key === 'ArrowLeft') go(-1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [go])
+
+  // Pointer drag
+  const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if ((e.target as HTMLElement).closest('a,button,input')) return
+    pointer.current = { x: e.clientX, y: e.clientY, id: e.pointerId, down: true }
+    setDragging(true)
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+  const onPointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    const p = pointer.current
+    if (!p || !p.down) return
+    const dx = e.clientX - p.x
+    const dy = e.clientY - p.y
+    pointer.current = null
+    setDragging(false)
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      go(dx < 0 ? 1 : -1)
+    }
+  }
+  const onPointerCancel = () => {
+    pointer.current = null
+    setDragging(false)
   }
 
-  const handleDemoRetire = () => {
-    if (!demo.mateoPaid) return
-    setDemo((prev) => ({
-      ...prev,
-      mateoRetired: true,
-      mateoRetireAnim: true,
-    }))
-  }
-
-  const handleResetDemo = () => {
-    setDemo(INITIAL_DEMO)
+  // Wheel (horizontal/trackpad) to navigate slides
+  const onWheel = (e: React.WheelEvent<HTMLElement>) => {
+    const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY)
+    const delta = horizontal ? e.deltaX : 0
+    if (Math.abs(delta) < 18) return
+    const now = Date.now()
+    if (now - wheelLock.current < 900) return
+    wheelLock.current = now
+    go(delta > 0 ? 1 : -1)
   }
 
   return (
-    <section id="inicio" className="relative scroll-mt-20 pt-6 pb-10 sm:pt-9 sm:pb-14">
-      <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
-        <div className="ak-sheet ak-page-enter relative overflow-hidden">
-          {/* Franja superior cálida decorativa */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#eed9ae] bg-gradient-to-r from-[#fff8e6] via-[#fef1d4] to-[#fdeac2] px-5 py-2.5 sm:px-7">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-body uppercase">
-              <GoldenSparkle className="size-3.5" animated />
-              Sistema interno · Parques infantiles de arena
-            </span>
-            <span className="hidden text-xs font-bold text-muted sm:inline">
-              Amarillo 20 min · Rosado 40 min · Marca azul QR
-            </span>
+    <section
+      ref={rootRef}
+      id="espacios"
+      className={`landing-stage ${dragging ? 'is-dragging' : ''}`}
+      aria-label="Galería principal de Arenero Kids"
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onWheel={onWheel}
+    >
+      {/* Slides (stacked, active on top) */}
+      <div ref={imageWrapRef} className="absolute inset-0">
+        {PARK_SLIDES.map((s, i) => (
+          <div
+            key={s.id}
+            className="landing-stage-slide"
+            aria-hidden={i !== index}
+            style={{ opacity: i === index ? 1 : 0, zIndex: i === index ? 2 : 1 }}
+          >
+            <img
+              data-slide-image={i === index ? true : undefined}
+              src={s.image}
+              alt={s.alt}
+              className="landing-stage-media"
+              style={{
+                objectPosition: s.id === 'equipo-que-acompana' ? 'center 28%' : 'center 45%',
+              }}
+              draggable={false}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              fetchPriority={i === 0 ? 'high' : 'auto'}
+              decoding="async"
+            />
+          </div>
+        ))}
+        <div className="landing-stage-scrim" style={{ zIndex: 3 }} />
+        <div className="landing-stage-grain" style={{ zIndex: 4 }} />
+        {/* Color accent glow */}
+        <div
+          className="pointer-events-none absolute -right-16 -bottom-16 z-[4] h-[42vw] w-[42vw] max-h-[560px] max-w-[560px] rounded-full blur-3xl transition-colors duration-700"
+          style={{ backgroundColor: slide.accent, opacity: 0.28 }}
+          aria-hidden="true"
+        />
+      </div>
+
+      {/* Content */}
+      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-[1600px] flex-col justify-end px-5 pt-28 pb-8 sm:px-7 sm:pb-10 lg:px-10 lg:pb-12">
+        <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+          <div ref={contentRef} className="max-w-[980px]">
+            <div data-roll data-hero-intro className="flex items-center gap-4 text-[#fff9ef]/78">
+              <span className="landing-kicker landing-index">
+                N°{slide.index} / 0{total}
+              </span>
+              <span className="landing-line max-w-[140px]" style={{ backgroundColor: slide.accentSoft }} />
+              <span className="landing-kicker" style={{ color: slide.accentSoft }}>
+                {slide.kicker}
+              </span>
+            </div>
+
+            <p
+              data-roll
+              data-hero-intro
+              className="mt-5 max-w-[760px] font-display text-[clamp(3.1rem,8.6vw,7.4rem)] font-extrabold leading-[0.88] tracking-[-0.055em] text-[#fff9ef]"
+            >
+              <span className="block">Un lugar para</span>
+              <span className="block" style={{ color: slide.accentSoft }}>
+                {slide.name.toLowerCase()}.
+              </span>
+            </p>
+
+            <div data-roll data-hero-intro className="mt-7 flex flex-wrap items-center gap-3">
+              <span
+                className="inline-flex items-center rounded-full border px-3 py-1.5 text-[11px] font-extrabold tracking-[0.16em] uppercase"
+                style={{ borderColor: `${slide.accentSoft}88`, color: slide.accentSoft, backgroundColor: 'rgba(255,249,239,0.05)' }}
+              >
+                {slide.tag}
+              </span>
+              <span className="text-[12px] font-bold tracking-[0.14em] text-[#fff9ef]/62 uppercase">
+                {slide.year}
+              </span>
+            </div>
+
+            <p
+              data-roll
+              data-hero-intro
+              className="mt-6 max-w-[560px] text-base leading-relaxed font-medium text-[#fff9ef]/82 sm:text-lg"
+            >
+              {slide.description}
+            </p>
+
+            <div data-roll data-hero-intro className="mt-8 flex flex-wrap items-center gap-3">
+              <a href="#experiencias" className="landing-btn-solid inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-extrabold">
+                <span>Ver experiencias</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </a>
+              <Link to="/panel" className="landing-btn-ghost inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-extrabold">
+                <span>Acceso equipo</span>
+                <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
-          <div className="grid gap-8 p-5 sm:p-8 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-10 lg:p-10">
-            {/* Columna izquierda: historia de marca + accesos directos + castillo 3D */}
-            <div className="relative">
-              <h1 className="font-brand text-[clamp(2.35rem,4.7vw,3.9rem)] font-bold leading-[1.02] tracking-tight text-body">
-                El cuaderno del parque,{' '}
-                <span className="nb-marker nb-marker-yellow inline-block px-2.5 py-0.5 text-body">
-                  vivo en pantalla.
+          <aside className="flex flex-col gap-5 lg:items-end lg:pb-2" data-hero-intro>
+            <div className="flex items-center gap-3 lg:justify-end">
+              <button
+                type="button"
+                onClick={() => go(-1)}
+                aria-label="Espacio anterior"
+                className="grid size-12 place-items-center rounded-full border border-white/28 bg-white/8 text-[#fff9ef] backdrop-blur-md transition-colors hover:bg-white/18"
+              >
+                <ArrowLeft className="size-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => go(1)}
+                aria-label="Siguiente espacio"
+                className="grid size-12 place-items-center rounded-full border border-white/28 bg-white/8 text-[#fff9ef] backdrop-blur-md transition-colors hover:bg-white/18"
+              >
+                <ArrowRight className="size-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="w-full max-w-[320px]">
+              <div className="flex items-end justify-between gap-4 text-[#fff9ef]">
+                <span className="landing-index font-display text-5xl font-extrabold leading-none tracking-[-0.04em]">
+                  {slide.index}
                 </span>
-              </h1>
-
-              <p className="mt-4 max-w-xl text-[15px] font-semibold leading-relaxed text-muted sm:text-base">
-                Controla entradas, tiempos de 20 y 40 minutos, pagos en efectivo o transferencia QR
-                y cambios de turno con las mismas marcas manuales que ya usan los empleados en
-                Arenero Kids.
-              </p>
-
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link
-                  to="/panel"
-                  className="ak-btn-primary font-brand inline-flex items-center gap-2 rounded-full px-6 py-3 text-[15px] font-semibold"
-                >
-                  <BookOpen className="size-4" aria-hidden="true" />
-                  <span>Abrir cuaderno diario</span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-
-                <Link
-                  to="/panel/arqueo"
-                  className="ak-btn-sand inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-extrabold text-body"
-                >
-                  <Calculator className="size-4 text-brand" aria-hidden="true" />
-                  <span>Ir al arqueo de caja</span>
-                </Link>
+                <span className="pb-1 text-sm font-bold text-[#fff9ef]/58">/ 0{total}</span>
               </div>
-
-              {/* Viñeta de marca con el castillo 3D propio */}
-              <div className="mt-7 flex items-center gap-4 rounded-2xl border-2 border-[#f0dcaf] bg-[#fff8e8] p-3.5 sm:max-w-lg">
-                <img
-                  src="/images/arenero-castle.png"
-                  alt="Castillo de arena con balde y pala de Arenero Kids"
-                  className="h-20 w-auto shrink-0 select-none object-contain drop-shadow-[0_4px_10px_rgba(122,62,14,0.18)] sm:h-24"
+              <div className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-white/18">
+                <div
+                  className="landing-progress-fill h-full rounded-full"
+                  style={{ width: `${((index + 1) / total) * 100}%`, backgroundColor: slide.accentSoft }}
                 />
-                <div className="min-w-0">
-                  <p className="font-brand text-sm font-semibold text-body">
-                    Hecho para el ritmo real de la arena
-                  </p>
-                  <p className="mt-1 text-xs font-semibold leading-relaxed text-muted">
-                    Ningún niño sale sin pago confirmado, los tiempos vencidos avisan al instante y
-                    cada cambio de turno guarda su arqueo exacto.
-                  </p>
-                </div>
+              </div>
+              <div className="mt-4 flex gap-2">
+                {PARK_SLIDES.map((s, i) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-label={`Ir a ${s.name}`}
+                    aria-current={i === index ? 'true' : undefined}
+                    onClick={() => goTo(i)}
+                    className="group relative h-10 w-14 overflow-hidden rounded-md border transition-all"
+                    style={{
+                      borderColor: i === index ? slide.accentSoft : 'rgba(255,249,239,0.22)',
+                      opacity: i === index ? 1 : 0.55,
+                    }}
+                  >
+                    <img src={s.image} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  </button>
+                ))}
               </div>
             </div>
+          </aside>
+        </div>
 
-            {/* Columna derecha: demostración interactiva real del cuaderno animado */}
-            <div className="relative">
-              <div className="rounded-[22px] border-2 border-[#e6be6d] bg-[#fffaf0] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_22px_-12px_rgba(105,57,15,0.22)] sm:p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#ecd7ad] pb-2.5">
-                  <div className="flex items-center gap-2">
-                    <GoldenSparkle className="size-4" />
-                    <span className="font-brand text-sm font-semibold text-body">
-                      Vista viva del cuaderno
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full border border-[#e7ca91] bg-[#fffdf7] px-2.5 py-0.5 text-[11px] font-extrabold text-muted">
-                      Prueba las marcas aquí
-                    </span>
-                    {(demo.mateoPaid || demo.mateoRetired) && (
-                      <button
-                        type="button"
-                        onClick={handleResetDemo}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#e3c284] bg-white px-2 py-0.5 text-[11px] font-bold text-muted hover:text-body"
-                        title="Reiniciar prueba interactiva"
-                      >
-                        <RotateCcw className="size-3" aria-hidden="true" />
-                        <span>Reiniciar</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* 3 cards reales interactivas mostrando el flujo físico */}
-                <div className="space-y-2.5">
-                  {/* Card 1: Interactiva (Mateo · 20 min Amarillo) */}
-                  <div
-                    data-testid="landing-demo-card"
-                    className={`relative rounded-2xl border-2 px-3 py-2.5 transition-[background-color,border-color] duration-700 ${
-                      demo.mateoRetired
-                        ? 'border-[#d6d3c7] bg-[#eeece4]'
-                        : 'border-[#e6b33d] bg-[#fff7dc]'
-                    }`}
-                  >
-                    {demo.mateoRetired && (
-                      <div
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-y-0 right-1.5 left-1.5 z-10 flex items-center overflow-hidden ${
-                          demo.mateoRetireAnim ? 'ak-retire-sweep' : ''
-                        }`}
-                      >
-                        <svg
-                          viewBox="0 0 1000 44"
-                          preserveAspectRatio="none"
-                          className="h-[24px] w-full mix-blend-multiply"
-                        >
-                          <path
-                            d="M4 13.5 C160 8.5, 340 14.5, 520 11 C710 7.5, 865 13.8, 996 10.5 L990 33.5 C830 36.8, 645 31.2, 460 34.5 C270 37.8, 125 32.4, 1.5 34.8 Z"
-                            fill="#FFDC00"
-                            fillOpacity={0.44}
-                          />
-                        </svg>
-                      </div>
-                    )}
-
-                    <div className="relative flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-brand text-xs font-semibold text-muted">1</span>
-                        <div>
-                          <p className="text-sm font-extrabold text-body">Mateo Cruz</p>
-                          <p className="text-[11px] font-bold text-muted">20 min · Ing. 15:10</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2.5">
-                        <div className="relative h-[26px] w-[78px]">
-                          <svg viewBox="0 0 88 28" className="h-full w-full" aria-hidden="true">
-                            <path
-                              d="M5.5 6.8 C21 5.1, 46 6.4, 83.2 5.4 L79.8 22.4 C56 23.6, 28 21.8, 2.4 23.1 Z"
-                              fill="#FFDC00"
-                              fillOpacity={0.9}
-                            />
-                          </svg>
-                          <svg
-                            viewBox="0 0 88 28"
-                            className="pointer-events-none absolute inset-0 h-full w-full"
-                            aria-hidden="true"
-                          >
-                            {demo.mateoPaid ? (
-                              <path
-                                d="M32 14.8 C35.2 17.8, 37.8 20.6, 40.2 22.6 C45.4 15.8, 52.2 8.8, 60.4 3.8"
-                                fill="none"
-                                stroke="#23120B"
-                                strokeWidth="3.2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                pathLength={1}
-                                className={demo.mateoPayAnim ? 'ak-pen-draw-now' : ''}
-                              />
-                            ) : (
-                              <circle cx="44" cy="14.5" r="4.6" fill="#23120B" />
-                            )}
-                          </svg>
-                        </div>
-
-                        <div className="text-right">
-                          <span className="block text-[9.5px] font-extrabold text-muted uppercase">
-                            Salida
-                          </span>
-                          <span className="font-brand tabular text-sm font-semibold text-body">
-                            15:30
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="relative z-20 flex items-center gap-1.5">
-                        {!demo.mateoPaid ? (
-                          <button
-                            type="button"
-                            onClick={handleDemoPay}
-                            className="ak-btn-primary rounded-full px-2.5 py-1 text-[11px] font-bold"
-                          >
-                            Pagar
-                          </button>
-                        ) : !demo.mateoRetired ? (
-                          <button
-                            type="button"
-                            onClick={handleDemoRetire}
-                            className="ak-btn-sand rounded-full px-2.5 py-1 text-[11px] font-bold text-body"
-                          >
-                            Dar salida
-                          </button>
-                        ) : (
-                          <span className="rounded-full border border-[#c8c4b6] bg-[#e3e0d6] px-2 py-0.5 text-[10.5px] font-extrabold text-[#575248]">
-                            Retirado
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card 2: Activa 40 min Rosado + Pago QR con marca azul por un ladito */}
-                  <div className="rounded-2xl border-2 border-[#edd7ab] bg-[#fffdf8] px-3 py-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-brand text-xs font-semibold text-muted">2</span>
-                        <div>
-                          <p className="text-sm font-extrabold text-body">Lucas Herrera</p>
-                          <p className="text-[11px] font-bold text-muted">40 min · Ing. 15:15</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex items-center gap-1.5">
-                          <div className="relative h-[26px] w-[78px]">
-                            <svg viewBox="0 0 88 28" className="h-full w-full" aria-hidden="true">
-                              <path
-                                d="M5.5 6.8 C21 5.1, 46 6.4, 83.2 5.4 L79.8 22.4 C56 23.6, 28 21.8, 2.4 23.1 Z"
-                                fill="#FF65B3"
-                                fillOpacity={0.55}
-                              />
-                            </svg>
-                            <svg
-                              viewBox="0 0 88 28"
-                              className="pointer-events-none absolute inset-0 h-full w-full"
-                              aria-hidden="true"
-                            >
-                              <path
-                                d="M32 14.8 C35.2 17.8, 37.8 20.6, 40.2 22.6 C45.4 15.8, 52.2 8.8, 60.4 3.8"
-                                fill="none"
-                                stroke="#23120B"
-                                strokeWidth="3.2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </div>
-                          <svg
-                            viewBox="0 0 14 26"
-                            className="h-[22px] w-[11px]"
-                            aria-label="Marca azul de transferencia QR"
-                          >
-                            <path
-                              d="M8.6 2.4 C7.2 8.8, 6.2 16.5, 5.2 23.6"
-                              fill="none"
-                              stroke={TRANSFER_MARK_COLOR}
-                              strokeWidth="4.1"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                        </div>
-
-                        <div className="text-right">
-                          <span className="block text-[9.5px] font-extrabold text-muted uppercase">
-                            Salida
-                          </span>
-                          <span className="font-brand tabular text-sm font-semibold text-body">
-                            15:55
-                          </span>
-                        </div>
-                      </div>
-
-                      <span className="font-brand tabular text-sm font-semibold text-body">
-                        26:14 <span className="font-sans text-[10.5px] text-muted">rest.</span>
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Card 3: Alerta de tiempo vencido */}
-                  <div className="rounded-2xl border-2 border-danger/40 bg-[#fff0ed] px-3 py-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-brand text-xs font-semibold text-muted">3</span>
-                        <div>
-                          <p className="text-sm font-extrabold text-body">Valentina Ríos</p>
-                          <p className="text-[11px] font-bold text-muted">20 min · Ing. 15:02</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2.5">
-                        <div className="relative h-[26px] w-[78px]">
-                          <svg viewBox="0 0 88 28" className="h-full w-full" aria-hidden="true">
-                            <path
-                              d="M5.5 6.8 C21 5.1, 46 6.4, 83.2 5.4 L79.8 22.4 C56 23.6, 28 21.8, 2.4 23.1 Z"
-                              fill="#FFDC00"
-                              fillOpacity={0.9}
-                            />
-                          </svg>
-                          <svg
-                            viewBox="0 0 88 28"
-                            className="pointer-events-none absolute inset-0 h-full w-full"
-                            aria-hidden="true"
-                          >
-                            <circle cx="44" cy="14.5" r="4.6" fill="#23120B" />
-                          </svg>
-                        </div>
-
-                        <div className="text-right">
-                          <span className="block text-[9.5px] font-extrabold text-muted uppercase">
-                            Salida
-                          </span>
-                          <span className="font-brand tabular text-sm font-semibold text-body">
-                            15:22
-                          </span>
-                        </div>
-                      </div>
-
-                      <span className="inline-flex items-center gap-1 rounded-full border border-danger/35 bg-danger-soft px-2 py-0.5 text-[11px] font-extrabold text-danger">
-                        <CastleFlag className="size-3" animated />
-                        +4 min Vencido
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Pie interactivo del cuaderno demo */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#eedcb6] pt-2.5 text-[11px] font-bold text-muted">
-                  <span>
-                    {!demo.mateoPaid
-                      ? 'Haz clic en "Pagar" sobre Mateo para dibujar el chulo.'
-                      : !demo.mateoRetired
-                        ? 'Ahora haz clic en "Dar salida" para ver el trazo amarillo.'
-                        : '¡Así queda marcado un niño retirado en el cuaderno!'}
-                  </span>
-                  <Link
-                    to="/panel"
-                    className="inline-flex items-center gap-1 text-brand hover:underline"
-                  >
-                    <span>Probar completo</span>
-                    <ArrowRight className="size-3" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="mt-8 flex items-center justify-between gap-4 border-t border-white/16 pt-4 text-[#fff9ef]/62">
+          <p className="text-[11px] font-bold tracking-[0.16em] uppercase">
+            Arrastra para explorar
+          </p>
+          <p className="hidden text-[11px] font-bold tracking-[0.16em] uppercase sm:block">
+            Arenero Kids · Juego y creatividad
+          </p>
         </div>
       </div>
     </section>

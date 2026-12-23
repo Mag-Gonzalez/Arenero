@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+﻿@import 'tailwindcss';
 
 @theme {
   --color-cream: #fff9ef;
@@ -170,7 +170,7 @@
       0 8px 18px -8px rgba(164, 65, 11, 0.42);
   }
 
-  /* Botones táctiles 3D con volumen cálido */
+  /* Botones tÃ¡ctiles 3D con volumen cÃ¡lido */
   .ak-btn-primary {
     background: linear-gradient(180deg, #ff8f2c 0%, #f06415 100%);
     border: 1.5px solid #d4550f;
@@ -249,7 +249,7 @@
     box-shadow: 0 0.5px 0 rgba(209, 165, 86, 0.45);
   }
 
-  /* Resaltado pincelada orgánica inspirado en la referencia + marcadores reales del parque */
+  /* Resaltado pincelada orgÃ¡nica inspirado en la referencia + marcadores reales del parque */
   .nb-marker {
     display: inline;
     padding: 0.12rem 0.52rem;
@@ -455,7 +455,7 @@
     animation: nbFadeIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* === Animaciones manuales del cuaderno físico (trazado SVG y marcador) === */
+  /* === Animaciones manuales del cuaderno fÃ­sico (trazado SVG y marcador) === */
   @keyframes akCardEnter {
     from {
       opacity: 0;
@@ -513,12 +513,21 @@
     }
   }
 
-  @keyframes akRetireMarkerSweep {
-    from {
-      clip-path: inset(0 100% 0 0);
+  @keyframes akRetireHighlighterReveal {
+    0% {
+      clip-path: polygon(0 -2%, 0 -2%, -1% 102%, 0 102%);
+      opacity: 0.96;
     }
-    to {
-      clip-path: inset(0 0% 0 0);
+    12% {
+      clip-path: polygon(0 -2%, 14% -2%, 10% 102%, 0 102%);
+      opacity: 1;
+    }
+    45% {
+      clip-path: polygon(0 -2%, 52% -2%, 46% 102%, 0 102%);
+    }
+    100% {
+      clip-path: polygon(-2% -4%, 104% -4%, 104% 104%, -2% 104%);
+      opacity: 1;
     }
   }
 
@@ -563,10 +572,205 @@
     animation: akPenDraw 300ms cubic-bezier(0.22, 1, 0.36, 1) 560ms forwards;
   }
 
-  .ak-retire-sweep {
-    animation: akRetireMarkerSweep 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  .ak-retire-highlight-reveal {
+    animation: akRetireHighlighterReveal 850ms cubic-bezier(0.22, 0.9, 0.2, 1) both;
+    will-change: clip-path;
+  }
+
+  .ak-highlighter-texture {
+    background-image:
+      repeating-linear-gradient(
+        -8deg,
+        rgba(255, 255, 255, 0.16) 0px,
+        rgba(255, 255, 255, 0.16) 1px,
+        rgba(255, 255, 255, 0) 3px,
+        rgba(255, 255, 255, 0) 8px
+      ),
+      repeating-linear-gradient(
+        92deg,
+        rgba(120, 70, 20, 0.025) 0px,
+        rgba(120, 70, 20, 0.025) 1px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(255, 255, 255, 0) 7px
+      ),
+      radial-gradient(circle at 18% 35%, rgba(255, 255, 255, 0.18) 0 1px, transparent 1.2px),
+      radial-gradient(circle at 72% 62%, rgba(90, 50, 10, 0.05) 0 1px, transparent 1.2px);
+    background-size: auto, auto, 18px 18px, 22px 22px;
+    mix-blend-mode: soft-light;
+    opacity: 0.7;
   }
 }
+
+  /* Landing (Arenero Kids home) */
+  .landing {
+    background: #fff9ef;
+    color: #1f1a17;
+    font-family: var(--font-body);
+    overflow-x: clip;
+  }
+
+  .landing-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.04em;
+    line-height: 0.92;
+  }
+
+  .landing-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  .landing-nav-pill {
+    background: rgba(255, 249, 239, 0.88);
+    border: 1px solid rgba(31, 26, 23, 0.12);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 24px -18px rgba(31,26,23,0.35);
+  }
+
+  .landing-stage {
+    position: relative;
+    min-height: 100svh;
+    overflow: hidden;
+    background: #1a1714;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+  }
+  .landing-stage.is-dragging { cursor: grabbing; }
+
+  .landing-stage-slide {
+    position: absolute;
+    inset: 0;
+  }
+
+  .landing-stage-media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1);
+    will-change: transform, opacity;
+    filter: saturate(1.08) contrast(1.02);
+  }
+
+  .landing-stage-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(20,16,14,0.38) 0%, rgba(20,16,14,0.10) 26%, rgba(20,16,14,0.22) 52%, rgba(20,16,14,0.74) 100%),
+      linear-gradient(90deg, rgba(20,16,14,0.50) 0%, rgba(20,16,14,0.06) 52%, rgba(20,16,14,0.20) 100%);
+  }
+
+  .landing-stage-grain {
+    position: absolute;
+    inset: 0;
+    opacity: 0.10;
+    mix-blend-mode: multiply;
+    background-image: radial-gradient(rgba(255,255,255,0.55) 0.7px, transparent 0.7px);
+    background-size: 5px 5px;
+    pointer-events: none;
+  }
+
+  .landing-word {
+    display: inline-block;
+    will-change: transform, opacity;
+  }
+
+  .landing-line {
+    flex: 1 1 auto;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.28;
+    transform-origin: left center;
+  }
+
+  .landing-marquee-track {
+    display: flex;
+    width: max-content;
+    align-items: center;
+    will-change: transform;
+  }
+
+  .landing-photo-card {
+    overflow: hidden;
+    background: #efe3c8;
+  }
+  .landing-photo-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1), filter 500ms ease;
+  }
+  .landing-photo-card:hover img {
+    transform: scale(1.035);
+    filter: saturate(1.05);
+  }
+
+  .landing-row {
+    position: relative;
+    transition: color 220ms ease;
+  }
+  .landing-row::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: rgba(31,26,23,0.16);
+  }
+
+  .landing-cursor-preview {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 220px;
+    height: 280px;
+    pointer-events: none;
+    z-index: 60;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.92);
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 24px 60px -20px rgba(20,16,14,0.45);
+  }
+  .landing-cursor-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .landing-btn-solid {
+    background: #FF7900;
+    color: #fff9ef;
+    border: 1px solid #FF7900;
+    transition: transform 160ms ease, background-color 180ms ease, color 180ms ease;
+  }
+  .landing-btn-solid:hover {
+    background: #e86a00;
+    transform: translateY(-1px);
+  }
+  .landing-btn-ghost {
+    background: rgba(255,249,239,0.08);
+    color: #fff9ef;
+    border: 1px solid rgba(255,249,239,0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 160ms ease, background-color 180ms ease;
+  }
+  .landing-btn-ghost:hover {
+    background: rgba(255,249,239,0.16);
+    transform: translateY(-1px);
+  }
+
+  .landing-index {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -581,3 +785,4 @@
     transition-duration: 0.01ms !important;
   }
 }
+

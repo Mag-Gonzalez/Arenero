@@ -1,4 +1,4 @@
-import type { ChildRecord } from '../../features/registry/types'
+﻿import type { ChildRecord } from '../../features/registry/types'
 import { isPinkService, isYellowService } from '../../features/registry/utils'
 
 type RetiredMarkerOverlayProps = {
@@ -7,9 +7,9 @@ type RetiredMarkerOverlayProps = {
 }
 
 /**
- * Trazo horizontal orgánico de marcador físico para niños retirados.
- * Usa exclusivamente el color del tiempo contratado (amarillo 20 min o rosado 40 min).
- * Nunca utiliza azul (reservado exclusivamente para transferencia QR).
+ * Resaltado completo tipo marcador físico para niños retirados.
+ * Cubre toda la card con tinta amarilla (20 min) o rosada (40 min).
+ * La tinta queda detrás del contenido para mantener legibilidad.
  */
 export function RetiredMarkerOverlay({
   record,
@@ -18,9 +18,9 @@ export function RetiredMarkerOverlay({
   const isYellow = isYellowService(record)
   const isPink = isPinkService(record)
 
-  // Salvaguarda: nunca usar azul para el trazo de salida
+  // Salvaguarda: nunca usar azul para el resaltado de salida (azul = solo QR)
   const rawColor = record.color.toUpperCase()
-  const strokeColor = isYellow
+  const ink = isYellow
     ? '#FFDC00'
     : isPink
       ? '#FF65B3'
@@ -28,34 +28,66 @@ export function RetiredMarkerOverlay({
         ? '#FFDC00'
         : record.color
 
-  const primaryOpacity = isYellow ? 0.42 : isPink ? 0.3 : 0.32
-  const innerOpacity = isYellow ? 0.24 : isPink ? 0.18 : 0.18
+  // Amarillo es naturalmente más luminoso; rosado necesita un poco más de cuerpo.
+  const baseOpacity = isYellow ? 0.42 : isPink ? 0.34 : 0.34
+  const midOpacity = isYellow ? 0.22 : isPink ? 0.18 : 0.18
+  const edgeOpacity = isYellow ? 0.30 : isPink ? 0.24 : 0.24
+  const streakOpacity = isYellow ? 0.16 : isPink ? 0.13 : 0.13
 
   return (
     <div
       data-testid="retired-marker-stroke"
-      data-marker-color={strokeColor}
+      data-marker-color={ink}
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-y-0 right-1.5 left-1.5 z-10 flex items-center overflow-hidden ${
-        animate ? 'ak-retire-sweep' : ''
+      className={`pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit] ${
+        animate ? 'ak-retire-highlight-reveal' : ''
       }`}
     >
+      {/* Cuerpo de tinta: trazos orgánicos superpuestos que cubren toda la card */}
       <svg
-        viewBox="0 0 1000 44"
+        viewBox="0 0 1000 220"
         preserveAspectRatio="none"
-        className="h-[24px] w-full mix-blend-multiply"
+        className="absolute inset-0 h-full w-full mix-blend-multiply"
       >
+        {/* Pasada principal (bordes irregulares arriba/abajo, como punta biselada) */}
         <path
-          d="M4 13.5 C160 8.5, 340 14.5, 520 11 C710 7.5, 865 13.8, 996 10.5 L990 33.5 C830 36.8, 645 31.2, 460 34.5 C270 37.8, 125 32.4, 1.5 34.8 Z"
-          fill={strokeColor}
-          fillOpacity={primaryOpacity}
+          d="M-6 14 C70 8, 170 20, 290 11 C430 2, 560 19, 700 10 C820 3, 930 18, 1006 9 L1008 208 C930 214, 810 201, 690 210 C560 219, 420 202, 280 211 C170 218, 70 204,-8 212 Z"
+          fill={ink}
+          fillOpacity={baseOpacity}
+        />
+        {/* Segunda pasada (ligeramente desplazada, simula repaso del resaltador) */}
+        <path
+          d="M-4 24 C90 30, 210 18, 340 27 C470 35, 610 18, 740 28 C860 36, 950 22, 1006 28 L1004 198 C940 192, 820 206, 690 196 C560 186, 430 205, 300 194 C170 184, 80 200,-6 192 Z"
+          fill={ink}
+          fillOpacity={midOpacity}
+        />
+        {/* Franja superior con más carga de tinta */}
+        <path
+          d="M-2 10 C120 5, 260 17, 420 9 C590 1, 760 18, 900 10 C950 7, 985 12, 1005 8 L1006 52 C950 58, 860 46, 740 54 C600 63, 440 46, 300 56 C170 65, 70 50,-4 58 Z"
+          fill={ink}
+          fillOpacity={edgeOpacity}
+        />
+        {/* Franja inferior con variación de presión */}
+        <path
+          d="M-4 168 C110 176, 250 162, 390 172 C540 183, 700 162, 840 172 C920 177, 970 168, 1006 174 L1004 214 C940 218, 820 206, 680 214 C540 222, 390 206, 250 214 C130 220, 60 208,-6 216 Z"
+          fill={ink}
+          fillOpacity={streakOpacity}
+        />
+        {/* Vetas internas (variación de intensidad de tinta) */}
+        <path
+          d="M18 74 C160 68, 320 80, 500 72 C660 65, 820 78, 985 70 L984 92 C820 98, 660 86, 500 94 C330 101, 170 88, 16 96 Z"
+          fill={ink}
+          fillOpacity={streakOpacity}
         />
         <path
-          d="M14 18.5 C210 16, 430 19.5, 650 17 C810 15.2, 915 18.5, 988 17 L985 27.5 C790 29.5, 560 26.2, 330 28.5 C180 29.8, 82 27.5, 10 28.8 Z"
-          fill={strokeColor}
-          fillOpacity={innerOpacity}
+          d="M10 128 C180 122, 360 136, 540 126 C700 118, 860 132, 992 124 L990 146 C850 152, 700 140, 530 148 C350 156, 180 142, 8 150 Z"
+          fill={ink}
+          fillOpacity={isYellow ? 0.1 : 0.08}
         />
       </svg>
+
+      {/* Textura sutil de fibra/tinta para que no se vea como fondo plano */}
+      <div className="ak-highlighter-texture absolute inset-0" />
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Check, Lock, LogOut, Pencil, Plus, X } from 'lucide-react'
+import { Check, Lock, LogOut, Pencil, Plus, RotateCcw, X } from 'lucide-react'
 import type { ChildRecord } from '../../features/registry/types'
-import { getPendingAmount } from '../../features/registry/utils'
+import { getPendingAmount, isAdaptationActive } from '../../features/registry/utils'
 import { ExtensionMenu } from './ExtensionMenu'
 
 type RowActionsProps = {
@@ -10,6 +10,9 @@ type RowActionsProps = {
   onRetire: (id: string) => void
   onPay: (record: ChildRecord) => void
   onCorrect: (record: ChildRecord) => void
+  onConfirmAdaptation?: (id: string) => void
+  onCancelAdaptation?: (id: string) => void
+  onRetryNotification?: (id: string) => void
 }
 
 export function RowActions({
@@ -18,18 +21,53 @@ export function RowActions({
   onRetire,
   onPay,
   onCorrect,
+  onConfirmAdaptation,
+  onCancelAdaptation,
+  onRetryNotification,
 }: RowActionsProps) {
   const [extensionOpen, setExtensionOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
   const retired = Boolean(record.endedAt)
+  const cancelled = Boolean(record.cancelledAt)
+  const adapting = isAdaptationActive(record)
   const pending = getPendingAmount(record)
   const hasPayments = (record.payments?.length ?? 0) > 0
-  const canRetire = !retired && pending === 0
+  const canRetire = !retired && !cancelled && !adapting && pending === 0
+
+  if (cancelled) {
+    return <span className="text-[11px] font-semibold text-muted">Anulado</span>
+  }
 
   return (
     <div className="relative flex flex-nowrap items-center justify-end gap-1">
-      {pending > 0 && (
+      {adapting && onConfirmAdaptation && (
+        <button
+          type="button"
+          onClick={() => onConfirmAdaptation(record.id)}
+          className="ak-btn-primary inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold 2xl:px-2.5"
+          aria-label={`Confirmar permanencia de ${record.name}`}
+          title="Confirmar permanencia"
+        >
+          <Check className="size-3" strokeWidth={2.75} aria-hidden="true" />
+          Confirmar
+        </button>
+      )}
+
+      {adapting && onCancelAdaptation && (
+        <button
+          type="button"
+          onClick={() => onCancelAdaptation(record.id)}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-danger/35 bg-danger-soft px-2 py-1 text-[11px] font-bold text-danger transition-colors hover:bg-[#ffd9d4]"
+          aria-label={`Anular ingreso de ${record.name}`}
+          title="Anular ingreso (adaptación)"
+        >
+          <X className="size-3" aria-hidden="true" />
+          Anular
+        </button>
+      )}
+
+      {pending > 0 && !cancelled && (
         <button
           type="button"
           onClick={() => onPay(record)}
@@ -40,7 +78,7 @@ export function RowActions({
         </button>
       )}
 
-      {!retired && (
+      {!retired && !adapting && !cancelled && (
         <>
           <button
             type="button"
@@ -103,7 +141,7 @@ export function RowActions({
               title={
                 canRetire
                   ? 'Retirar del parque'
-                  : 'Un niño no puede salir sin pagar. Registra el pago primero.'
+                  : 'Un niñ@ no puede salir sin pagar. Registra el pago primero.'
               }
             >
               {canRetire ? (
@@ -117,7 +155,20 @@ export function RowActions({
         </>
       )}
 
-      {hasPayments && (
+      {!cancelled && record.notificationState === 'failed' && onRetryNotification && (
+        <button
+          type="button"
+          onClick={() => void onRetryNotification(record.id)}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-danger/30 bg-white px-2 py-1 text-[11px] font-bold text-danger hover:bg-danger-soft"
+          aria-label={`Reintentar notificación de ${record.name}`}
+          title="Reintentar envío de correo"
+        >
+          <RotateCcw className="size-3" aria-hidden="true" />
+          Reintentar
+        </button>
+      )}
+
+      {hasPayments && !cancelled && (
         <button
           type="button"
           onClick={() => onCorrect(record)}

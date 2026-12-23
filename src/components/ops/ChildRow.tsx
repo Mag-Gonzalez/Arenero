@@ -106,7 +106,7 @@ export function ChildRow({
           <div className="flex flex-col leading-tight">
             <span className="text-xs font-bold text-muted">{STATE_LABEL[state]}</span>
             <span className="tabular text-[10.5px] font-semibold text-muted/80">
-              {record.endedAt ? `Salió ${formatTime(record.endedAt)}` : '—'}
+              {record.endedAt ? `Salio ${formatTime(record.endedAt)}` : '—'}
               {additional > 0 ? ` · +${additional}m` : ''}
             </span>
           </div>

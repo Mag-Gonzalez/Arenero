@@ -82,7 +82,7 @@ export function CashAuditForm({ snapshot, onConfirm }: CashAuditFormProps) {
             Verificación y entrega de turno
           </h2>
           <p className="text-[11px] font-semibold text-muted">
-            Cuenta el efectivo físico y registra el arqueo
+            Cuenta el efectivo fisico y registra el arqueo
           </p>
         </div>
       </div>
@@ -172,7 +172,7 @@ export function CashAuditForm({ snapshot, onConfirm }: CashAuditFormProps) {
           </div>
         ) : (
           <div className="rounded-2xl border-2 border-dashed border-[#e7ca91] bg-[#fffaf0] px-3.5 py-2.5 text-xs font-semibold text-muted">
-            Ingresa el dinero físico contado para verificar si la caja está cuadrada, tiene faltante
+            Ingresa el dinero fisico contado para verificar si la caja está cuadrada, tiene faltante
             o sobrante.
           </div>
         )}

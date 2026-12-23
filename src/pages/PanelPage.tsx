@@ -15,6 +15,9 @@ import {
   getPending,
   getPendingAmount,
   getTimeState,
+  isAdaptationActive,
+  isAdaptationDue,
+  isCancelled,
 } from '../features/registry/utils'
 import { useNow } from '../hooks/useNow'
 
@@ -28,6 +31,10 @@ export function PanelPage() {
     correctPaymentMethod,
     retire,
     extend,
+    confirmAdaptation,
+    cancelAdaptation,
+    retryNotification,
+    updateGuardianEmail,
   } = useRegistry()
   const now = useNow()
   const [desktopPanelOpen, setDesktopPanelOpen] = useState(true)
@@ -44,6 +51,7 @@ export function PanelPage() {
   const [retiredIds, setRetiredIds] = useState<string[]>([])
 
   const alerted = useRef(new Set<string>())
+  const adaptationAlerted = useRef(new Set<string>())
   const initialized = useRef(false)
   const timersRef = useRef<number[]>([])
 
@@ -86,15 +94,22 @@ export function PanelPage() {
     if (!initialized.current) {
       todayRecords.forEach((record) => {
         if (getTimeState(record, now) === 'expired') alerted.current.add(record.id)
+        if (isAdaptationDue(record, now)) adaptationAlerted.current.add(record.id)
       })
       initialized.current = true
       return
     }
 
     todayRecords.forEach((record) => {
-      if (getTimeState(record, now) !== 'expired' || alerted.current.has(record.id)) return
-      alerted.current.add(record.id)
-      playAlertSound()
+      if (getTimeState(record, now) === 'expired' && !alerted.current.has(record.id) && !isAdaptationActive(record) && !isCancelled(record)) {
+        alerted.current.add(record.id)
+        playAlertSound()
+      }
+      if (isAdaptationDue(record, now) && !adaptationAlerted.current.has(record.id)) {
+        adaptationAlerted.current.add(record.id)
+        playAlertSound()
+        setToast(`Adaptación finalizada: decide si ${record.name} continúa`)
+      }
     })
   }, [todayRecords, now])
 
@@ -130,11 +145,11 @@ export function PanelPage() {
     [entryIds, paidIds, qrIds, retiredIds],
   )
 
-  const activeRecords = todayRecords.filter((record) => !record.endedAt)
-  const retiredCount = todayRecords.length - activeRecords.length
-  const expired = activeRecords.filter((record) => getTimeState(record, now) === 'expired')
-  const soon = activeRecords.filter((record) => getTimeState(record, now) === 'soon')
-  const pendingCount = todayRecords.filter((record) => getPendingAmount(record) > 0).length
+  const activeRecords = todayRecords.filter((record) => !record.endedAt && !record.cancelledAt)
+  const retiredCount = todayRecords.filter((record) => record.endedAt || record.cancelledAt).length
+  const expired = activeRecords.filter((record) => !isAdaptationActive(record) && getTimeState(record, now) === 'expired')
+  const soon = activeRecords.filter((record) => !isAdaptationActive(record) && getTimeState(record, now) === 'soon')
+  const pendingCount = todayRecords.filter((record) => !isCancelled(record) && getPendingAmount(record) > 0).length
   const todayAuditsCount = cashAudits.filter((audit) => audit.day === todayKey).length
 
   const handleExtend = (id: string, minutes: number) => {
@@ -160,6 +175,30 @@ export function PanelPage() {
   const handleAdd = (input: NewRecordInput) => {
     const created = addRecord(input)
     triggerTemporary(setEntryIds, created.id, 1100)
+    if (input.adaptation) setToast(`Adaptación iniciada: ${created.name}`)
+  }
+
+  const handleConfirmAdaptation = (id: string) => {
+    const target = todayRecords.find((r) => r.id === id)
+    confirmAdaptation(id)
+    if (target && getPendingAmount(target) > 0) {
+      setToast(`Permanencia confirmada. Registra el pago de ${target.name}`)
+      setPaymentTargetId(target.id)
+    } else {
+      setToast(target ? `Permanencia confirmada: ${target.name}` : 'Permanencia confirmada')
+    }
+  }
+
+  const handleCancelAdaptation = (id: string) => {
+    const target = todayRecords.find((r) => r.id === id)
+    cancelAdaptation(id)
+    adaptationAlerted.current.delete(id)
+    setToast(target ? `Ingreso anulado: ${target.name}` : 'Ingreso anulado')
+  }
+
+  const handleRetryNotification = async (id: string) => {
+    await retryNotification(id)
+    setToast('Reintento de notificación solicitado')
   }
 
   const handleConfirmPay = (record: ChildRecord, method: PayableMethod) => {
@@ -196,7 +235,7 @@ export function PanelPage() {
 
       <main className="ak-page-enter mx-auto max-w-[1920px] px-4 py-3.5 xl:px-6">
         <StatusStrip
-          total={todayRecords.length}
+          total={todayRecords.filter((r) => !isCancelled(r)).length}
           active={activeRecords.length}
           retired={retiredCount}
           expired={expired.length}
@@ -224,6 +263,10 @@ export function PanelPage() {
               onRetire={handleRetire}
               onPay={(record: ChildRecord) => setPaymentTargetId(record.id)}
               onCorrect={(record: ChildRecord) => setCorrectionTargetId(record.id)}
+              onConfirmAdaptation={handleConfirmAdaptation}
+              onCancelAdaptation={handleCancelAdaptation}
+              onRetryNotification={handleRetryNotification}
+              onEditGuardianEmail={updateGuardianEmail}
             />
           </div>
 
